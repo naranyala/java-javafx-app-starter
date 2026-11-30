@@ -6,28 +6,30 @@ import org.junit.jupiter.api.Test;
 
 class GreeterTest {
 
+    private final Greeter greeter = new Greeter();
+
     @Test
     void greetsByName() {
-        assertEquals("Hello, Ada!", Greeter.greet("Ada"));
+        assertEquals("Hello, Ada!", greeter.greet("Ada"));
     }
 
     @Test
     void trimsWhitespace() {
-        assertEquals("Hello, Ada!", Greeter.greet("  Ada  "));
+        assertEquals("Hello, Ada!", greeter.greet("  Ada  "));
     }
 
     @Test
     void fallsBackWhenBlank() {
-        assertEquals("Hello, JavaFX!", Greeter.greet("   "));
+        assertEquals("Hello, JavaFX!", greeter.greet("   "));
     }
 
     @Test
     void handlesNull() {
-        assertEquals("Hello, JavaFX!", Greeter.greet(null));
+        assertEquals("Hello, JavaFX!", greeter.greet(null));
     }
 
     @Test
     void preservesNameCaseAndPunctuation() {
-        assertEquals("Hello, ADA!", Greeter.greet("ADA"));
+        assertEquals("Hello, ADA!", greeter.greet("ADA"));
     }
 }

@@ -3,8 +3,12 @@ plugins {
     java
 }
 
-group = "com.example"
-version = "0.1.0"
+group = providers.gradleProperty("appGroup").getOrElse("com.example")
+version = providers.gradleProperty("appVersion").getOrElse("0.1.0")
+
+val appName = providers.gradleProperty("appName").getOrElse("JavaFX Starter")
+val appPackageName = providers.gradleProperty("appPackageName").getOrElse("JavaFXStarter")
+val appMainClass = providers.gradleProperty("appMainClass").getOrElse("com.example.app.Launcher")
 
 repositories {
     mavenCentral()
@@ -22,10 +26,12 @@ val javafxPlatform: String = run {
     val os = System.getProperty("os.name").lowercase()
     val arch = System.getProperty("os.arch").lowercase()
     when {
-        os.contains("win") -> "win"
-        os.contains("mac") -> if (arch == "aarch64") "mac-aarch64" else "mac"
-        arch == "aarch64" -> "linux-aarch64"
-        else -> "linux"
+        os.contains("win") && (arch == "amd64" || arch == "x86_64") -> "win"
+        os.contains("mac") && (arch == "aarch64" || arch == "arm64") -> "mac-aarch64"
+        os.contains("mac") && (arch == "x86_64" || arch == "amd64") -> "mac"
+        os.contains("linux") && (arch == "aarch64" || arch == "arm64") -> "linux-aarch64"
+        os.contains("linux") && (arch == "x86_64" || arch == "amd64") -> "linux"
+        else -> throw GradleException("Unsupported JavaFX build platform: $os ($arch). Set up a supported OS/architecture or add its JavaFX classifier.")
     }
 }
 
@@ -48,7 +54,8 @@ java {
 application {
     // Launch through a plain class, not one extending Application: JavaFX
     // otherwise refuses to start when the runtime is on the classpath.
-    mainClass = "com.example.app.Launcher"
+    mainClass = appMainClass
+    applicationDefaultJvmArgs = listOf("-Dapp.name=$appName", "-Dapp.version=$version")
 }
 
 tasks.jar {
@@ -73,7 +80,6 @@ tasks.register<Exec>("packageApp") {
 
     val installDir = layout.buildDirectory.dir("install/${rootProject.name}/lib").get().asFile
     val outputDir = layout.buildDirectory.dir("jpackage").get().asFile
-    val appName = "JavaFXStarter"
 
     doFirst {
         outputDir.deleteRecursively()
@@ -83,10 +89,11 @@ tasks.register<Exec>("packageApp") {
     commandLine(
         "${System.getProperty("java.home")}/bin/jpackage",
         "--type", "app-image",
-        "--name", appName,
+        "--name", appPackageName,
+        "--app-version", project.version.toString(),
         "--input", installDir.absolutePath,
         "--main-jar", "app.jar",
-        "--main-class", "com.example.app.Launcher",
+        "--main-class", appMainClass,
         "--dest", outputDir.absolutePath,
     )
 }

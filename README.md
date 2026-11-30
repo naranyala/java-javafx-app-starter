@@ -12,6 +12,15 @@ JavaFX 21.0.13 and JUnit 5.14.4 are declared in `build.gradle.kts`. Gradle selec
 
 ## Get started
 
+App identity can be configured without editing source for ordinary forks:
+
+```bash
+./gradlew run -PappName="My Application" -PappVersion=1.0.0 \
+  -PappPackageName=MyApplication
+```
+
+The properties are `appName`, `appVersion`, `appPackageName`, `appGroup`, and `appMainClass`. Defaults live in `build.gradle.kts`; update `appMainClass` if you change the Java package or launcher. JavaFX artifacts are selected for the host OS/architecture; unsupported hosts fail with a clear message rather than silently resolving the wrong natives.
+
 ```bash
 ./gradlew run       # launch
 ./gradlew test      # tests
