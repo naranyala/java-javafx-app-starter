@@ -77,12 +77,6 @@
     -fx-font-size: 13px;
 }
 
-.greeting {
-    -fx-text-fill: -accent;
-    -fx-font-size: 18px;
-    -fx-font-weight: bold;
-}
-
 .hint {
     -fx-text-fill: -muted;
     -fx-font-size: 12px;

@@ -8,7 +8,7 @@ Tests live under `src/test/java` and use JUnit 5. Gradle's `test` task runs them
 ./gradlew test
 ```
 
-`GreeterTest` demonstrates testing application logic without starting JavaFX. Prefer this style for domain rules and other deterministic behavior.
+Keep application-logic tests independent of JavaFX where possible. The container tests cover singleton reuse, fresh factory instances, dependency resolution, duplicate/missing registrations, circular dependencies, and builder immutability. Preference and theme-operation tests use isolated JDK Preferences nodes.
 
 ## What to test
 

@@ -1,7 +1,7 @@
 package com.example.app.ui;
 
-import com.example.app.AppContext;
 import com.example.app.Theme;
+import com.example.app.ThemeService;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
@@ -15,19 +15,19 @@ public class SettingsController {
     @FXML
     private ComboBox<Theme> themeBox;
 
-    private final AppContext context;
+    private final ThemeService themes;
 
-    public SettingsController(AppContext context) {
-        this.context = context;
+    public SettingsController(ThemeService themes) {
+        this.themes = themes;
     }
 
     @FXML
     private void initialize() {
         themeBox.getItems().setAll(Theme.values());
-        themeBox.setValue(context.preferences().theme());
+        themeBox.setValue(themes.currentTheme());
         themeBox.valueProperty().addListener((obs, old, value) -> {
             if (value != null) {
-                context.applyTheme(value);
+                themes.setTheme(value);
             }
         });
     }

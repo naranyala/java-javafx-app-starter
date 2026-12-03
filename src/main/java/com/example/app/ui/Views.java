@@ -3,35 +3,37 @@ package com.example.app.ui;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.util.Objects;
 
-import com.example.app.AppContext;
+import com.example.app.di.Resolver;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.util.Callback;
 
 /**
- * Loads FXML views and constructs their controllers with dependencies from the
- * shared {@link AppContext}.
+ * Loads FXML views and constructs their controllers using dependencies from
+ * the app's {@link com.example.app.di.AppContainer}.
  *
- * <p>Keep the mapping in {@link #controllerFactory(AppContext)} up to date when
- * you add a new controller.
+ * <p>Register each FXML controller in the container during application startup.
  */
 public final class Views {
 
-    private static final String BASE = "/com/example/app/";
+    private final Resolver resolver;
 
-    private Views() {
+    public Views(Resolver resolver) {
+        this.resolver = Objects.requireNonNull(resolver, "resolver");
     }
 
-    public static Parent load(String fxmlName, AppContext context) {
+    private static final String BASE = "/com/example/app/";
+
+    public Parent load(String fxmlName) {
         URL resource = Views.class.getResource(BASE + fxmlName);
         if (resource == null) {
             throw new IllegalArgumentException("Missing FXML resource: " + BASE + fxmlName);
         }
 
         FXMLLoader loader = new FXMLLoader(resource);
-        loader.setControllerFactory(controllerFactory(context));
+        loader.setControllerFactory(this::createController);
         try {
             return loader.load();
         } catch (IOException e) {
@@ -39,18 +41,7 @@ public final class Views {
         }
     }
 
-    public static Callback<Class<?>, Object> controllerFactory(AppContext context) {
-        return type -> {
-            if (type == MainController.class) {
-                return new MainController(context);
-            }
-            if (type == HomeController.class) {
-                return new HomeController(context);
-            }
-            if (type == SettingsController.class) {
-                return new SettingsController(context);
-            }
-            throw new IllegalStateException("No controller registered for " + type.getName());
-        };
+    private Object createController(Class<?> type) {
+        return resolver.get(type);
     }
 }

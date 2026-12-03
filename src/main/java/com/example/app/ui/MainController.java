@@ -1,6 +1,5 @@
 package com.example.app.ui;
 
-import com.example.app.AppContext;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.ToggleButton;
@@ -24,10 +23,10 @@ public class MainController {
     @FXML
     private ToggleGroup navGroup;
 
-    private final AppContext context;
+    private final Views views;
 
-    public MainController(AppContext context) {
-        this.context = context;
+    public MainController(Views views) {
+        this.views = views;
     }
 
     @FXML
@@ -54,6 +53,6 @@ public class MainController {
     }
 
     private void setContent(String fxmlName) {
-        contentArea.getChildren().setAll(Views.load(fxmlName, context));
+        contentArea.getChildren().setAll(views.load(fxmlName));
     }
 }

@@ -1,28 +1,52 @@
 # TODOs
 
-Track work toward a reusable JavaFX starter and the eventual application built from it. Mark an item complete only when implemented and verified.
+Plan for a reusable JavaFX starter with straightforward abstractions around application data and operations. Keep the design proportional to the app: plain Java classes, small APIs, and explicit dependencies. Add layers only when they solve a real problem; DDD, generic repositories, and framework-style indirection are not goals. Mark items complete only after implementation and verification.
 
-## Starter foundation
+## 1. Decide the app boundary
 
-- [x] Document project setup, architecture, testing, and packaging in `docs/`.
-- [ ] Replace `com.example.app`, the app title, and `JavaFXStarter` when adopting this template.
-- [ ] Define product purpose, primary workflows, and supported platforms.
-- [ ] Expand automated tests to cover preference persistence, theme changes, and view navigation.
-- [ ] Add automated CI checks for tests/builds on supported operating systems.
-- [ ] Define error handling and user-facing feedback for failed operations.
-- [ ] Add logging with useful context while avoiding sensitive data.
-- [ ] Review accessibility: keyboard navigation, focus order, labels, and contrast.
+- [ ] Define the product purpose, primary workflows, data the app owns, and supported platforms.
+- [ ] Identify the first real feature to replace the sample welcome/settings screens; use it to validate the abstractions before generalizing.
+- [ ] Choose a consistent application package and app name; replace `com.example.app`, the window title, and `JavaFXStarter` when adopting the template.
 
-## Product and data
+## 2. Establish a simple feature structure
 
-- [ ] Replace sample screens and `Greeter` with application workflows.
-- [ ] Decide how application data is stored, versioned, backed up, and migrated.
-- [ ] Add loading, empty, validation, and failure states where applicable.
-- [ ] Review window sizing, resizing behavior, and layouts at different scales.
+- [ ] Add a small `model` (or feature-local model) area for application data types and rules; keep JavaFX types out of these classes.
+- [ ] Add a small `service` (or feature-local service) API for meaningful user operations, with inputs/results that are easy to call and test.
+- [ ] Put storage and external-system details behind a small `data` implementation/API only where the feature needs them. Keep file/database details out of controllers and models.
+- [ ] Verify container wiring and service registration in the app composition root; avoid turning the container into a service locator inside controllers.
+- [ ] Keep controllers responsible for translating UI events to service calls and presenting results, not implementing workflows or persistence.
+- [ ] Decide conventions for validation and operation errors (for example, typed results or documented exceptions) and show actionable feedback in the UI.
+- [ ] Document the intended dependency direction and a short end-to-end example in `docs/architecture.md` after the first feature establishes the pattern.
 
-## Release and maintenance
+## 3. Data lifecycle and quality
 
+- [ ] Choose storage appropriate to the first feature; define data versioning, backup, and migration only if the chosen storage and product need them.
+- [ ] Represent loading, empty, validation, success, and failure states where the UI workflow needs them.
+- [ ] Add focused unit tests for model rules and service operations without starting JavaFX.
+- [ ] Test storage behavior using isolated temporary/test data; cover persistence and malformed or missing data where relevant.
+- [ ] Test controller/navigation integration only where it protects important wiring; avoid brittle tests of UI implementation details.
+- [ ] Expand preference tests for defaults, persistence, and unknown theme values; isolate and clean up preference nodes.
+- [ ] Add logging when it helps diagnose real operations; include useful context and exclude sensitive data.
+
+## 4. UI and usability
+
+- [ ] Replace the sample welcome/settings screens with the chosen product workflow.
+- [ ] Review keyboard navigation, focus order, accessible labels, and contrast.
+- [ ] Check window sizing, resizing, and layouts at supported display scales; provide clear feedback for failed operations.
+
+## 5. Build, release, and maintenance
+
+- [ ] Add CI checks for tests and builds on the supported operating systems.
 - [ ] Choose app versioning and release-note conventions.
-- [ ] Configure platform-specific icons, metadata, and installer formats.
-- [ ] Document signing/notarization and update/distribution strategy.
+- [ ] Configure platform-specific icons, metadata, and installer formats as needed.
+- [ ] Document signing/notarization and update/distribution strategy if distributing builds.
 - [ ] Verify packaged builds from a clean checkout on every target platform.
+
+## Suggested implementation sequence
+
+1. Define one real feature and its data, operations, and UI workflow.
+2. Implement its model and a small service API; add tests for the behavior.
+3. Add the simplest suitable storage implementation and tests if persistence is needed.
+4. Wire the service explicitly into the UI and implement user-visible states/errors.
+5. Review what worked, document the pattern, and extract shared abstractions only when a second use case demonstrates a need.
+6. Address CI, accessibility, and release tasks according to the intended platforms and distribution plan.
