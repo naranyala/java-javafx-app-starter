@@ -2,13 +2,22 @@
 
 ## Build an app image
 
-The Gradle `packageApp` task depends on the application distribution and invokes the `jpackage` bundled with the active JDK:
+The Gradle `packageApp` task depends on the application distribution (`installDist`) and invokes the `jpackage` bundled with the active JDK:
 
 ```bash
 ./gradlew packageApp
 ```
 
-The current output is `build/jpackage/JavaFXStarter`. It contains a runnable application image and a private runtime. Build on the target operating system and architecture: JavaFX native libraries and `jpackage` output are platform-specific.
+The output is `build/jpackage/<appPackageName>`; the default is `build/jpackage/JavaFXStarter`. It contains a runnable application image and a private runtime. Override the name and versions at build time:
+
+```bash
+./gradlew packageApp -PappPackageName=MyApplication -PappVersion=1.0.0 \
+  -PappName="My Application"
+```
+
+The task runs `jpackage --type app-image --main-jar app.jar --main-class <appMainClass>` and forwards `-Dapp.name` / `-Dapp.version` as `--java-options`, so `AppMetadata` reports the same identity inside the packaged app.
+
+Build on the target operating system and architecture: JavaFX native libraries and `jpackage` output are platform-specific. There is no universal cross-platform bundle.
 
 ## Before distributing
 
@@ -20,7 +29,7 @@ The current output is `build/jpackage/JavaFXStarter`. It contains a runnable app
 
 ## Installer formats
 
-The current task creates an `app-image`, not an installer. `jpackage` supports platform-specific installer formats, but each format may require additional tools (for example, platform package builders) and should be configured and tested separately. Consult the JDK `jpackage` documentation for options supported by the release JDK and target OS.
+The current task creates an `app-image`, not an installer. `jpackage` supports platform-specific installer formats (`deb`, `rpm`, `msi`, `exe`, `dmg`, `pkg`), but each format may require additional tools and should be configured and tested separately. Consult the JDK `jpackage` documentation for options supported by the release JDK and target OS.
 
 ## Release verification
 

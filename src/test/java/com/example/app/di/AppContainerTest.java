@@ -41,7 +41,7 @@ class AppContainerTest {
     @Test
     void createsDependenciesThroughResolver() {
         AppContainer container = AppContainer.builder()
-                .singleton(Service.class, Service::new)
+                .singleton(Service.class, () -> new Service())
                 .singleton(Consumer.class, resolver -> new Consumer(resolver.get(Service.class)))
                 .build();
 
@@ -51,10 +51,10 @@ class AppContainerTest {
     @Test
     void rejectsDuplicateRegistrations() {
         AppContainer.Builder builder = AppContainer.builder()
-                .singleton(Service.class, Service::new);
+                .singleton(Service.class, () -> new Service());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> builder.singleton(Service.class, Service::new));
+                () -> builder.singleton(Service.class, () -> new Service()));
 
         assertTrue(error.getMessage().contains(Service.class.getName()));
     }
@@ -87,7 +87,7 @@ class AppContainerTest {
 
     @Test
     void builderCannotBeChangedAfterBuild() {
-        AppContainer.Builder builder = AppContainer.builder().singleton(Service.class, Service::new);
+        AppContainer.Builder builder = AppContainer.builder().singleton(Service.class, () -> new Service());
         builder.build();
 
         assertThrows(IllegalStateException.class, () -> builder.singleton(OtherService.class, OtherService::new));
@@ -95,8 +95,8 @@ class AppContainerTest {
 
     @Test
     void separatelyBuiltContainersOwnSeparateSingletons() {
-        AppContainer first = AppContainer.builder().singleton(Service.class, Service::new).build();
-        AppContainer second = AppContainer.builder().singleton(Service.class, Service::new).build();
+        AppContainer first = AppContainer.builder().singleton(Service.class, () -> new Service()).build();
+        AppContainer second = AppContainer.builder().singleton(Service.class, () -> new Service()).build();
 
         assertNotSame(first.get(Service.class), second.get(Service.class));
     }

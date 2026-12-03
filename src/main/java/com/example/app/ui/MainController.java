@@ -2,6 +2,9 @@ package com.example.app.ui;
 
 import com.example.app.AppMetadata;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
@@ -12,6 +15,8 @@ import javafx.scene.layout.StackPane;
  * Shell controller: owns the sidebar navigation and swaps the content area.
  */
 public class MainController {
+
+    private static final Logger logger = LoggerFactory.getLogger(MainController.class);
 
     @FXML
     private StackPane contentArea;
@@ -63,6 +68,8 @@ public class MainController {
     }
 
     private void setContent(String fxmlName) {
+        logger.info("Navigation requested: view={}", fxmlName);
         contentArea.getChildren().setAll(views.load(fxmlName));
+        logger.debug("Navigation completed: view={}", fxmlName);
     }
 }

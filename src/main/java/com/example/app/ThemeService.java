@@ -3,6 +3,9 @@ package com.example.app;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Application operation for reading and changing the user's theme.
  *
@@ -11,6 +14,7 @@ import java.util.function.Consumer;
  */
 public final class ThemeService {
 
+    private static final Logger logger = LoggerFactory.getLogger(ThemeService.class);
     private final AppPreferences preferences;
     private Consumer<Theme> changeListener = theme -> { };
 
@@ -30,7 +34,14 @@ public final class ThemeService {
     /** Saves the choice before notifying the UI. */
     public void setTheme(Theme theme) {
         Theme selected = Objects.requireNonNull(theme, "theme");
-        preferences.setTheme(selected);
-        changeListener.accept(selected);
+        logger.info("Theme change requested: theme={}", selected.key());
+        try {
+            preferences.setTheme(selected);
+            changeListener.accept(selected);
+            logger.info("Theme change applied: theme={}", selected.key());
+        } catch (RuntimeException exception) {
+            logger.error("Theme change failed: theme={}", selected.key(), exception);
+            throw exception;
+        }
     }
 }

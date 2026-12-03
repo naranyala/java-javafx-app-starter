@@ -36,6 +36,9 @@ val javafxPlatform: String = run {
 }
 
 dependencies {
+    implementation("org.slf4j:slf4j-api:2.0.17")
+    runtimeOnly("ch.qos.logback:logback-classic:1.5.18")
+
     listOf("base", "graphics", "controls", "fxml").forEach { module ->
         implementation("org.openjfx:javafx-$module:$javafxVersion:$javafxPlatform")
     }
