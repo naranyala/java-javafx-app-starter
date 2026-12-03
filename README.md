@@ -14,13 +14,20 @@ Built with Java 21, JavaFX 21, FXML/CSS, Gradle Kotlin DSL, JUnit 5, and `jpacka
 
 ## Get started
 
-Requires JDK 21 and a desktop environment supported by JavaFX to launch the UI.
+Requires JDK 21 and a desktop environment supported by JavaFX to launch the UI. App identity can be configured for a fork without changing Java source:
+
+```bash
+./gradlew run -PappName="My Application" -PappVersion=1.0.0 \\
+  -PappPackageName=MyApplication -PappGroup=com.acme
+```
+
+Available Gradle properties are `appName`, `appVersion`, `appPackageName`, `appGroup`, and `appMainClass`. Defaults are defined in `build.gradle.kts`; update `appMainClass` if you change the launcher package. JavaFX native dependencies are selected for the build host, and unsupported OS/architecture combinations fail explicitly.
 
 ```bash
 ./gradlew run         # launch the app
 ./gradlew test        # run unit tests
 ./gradlew build       # compile, test, and assemble
-./gradlew packageApp  # create an app image under build/jpackage/JavaFXStarter
+./gradlew packageApp  # create an app image under build/jpackage/<appPackageName>
 ```
 
 Import the repository as a Gradle project in IntelliJ IDEA. FXML files can be edited with Gluon Scene Builder.
@@ -108,6 +115,7 @@ Tests do not need to use the container just because production does. For a focus
 ```text
 src/main/java/com/example/app/
   MainApp.java              # JavaFX startup and container composition
+  AppMetadata.java          # configurable display name and version
   ThemeService.java         # theme operation and UI notification
   AppPreferences.java       # persisted user preferences
   Theme.java                # available themes

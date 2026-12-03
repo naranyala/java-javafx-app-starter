@@ -1,7 +1,9 @@
 package com.example.app.ui;
 
+import com.example.app.AppMetadata;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.StackPane;
@@ -13,6 +15,12 @@ public class MainController {
 
     @FXML
     private StackPane contentArea;
+
+    @FXML
+    private Label brandLabel;
+
+    @FXML
+    private Label versionLabel;
 
     @FXML
     private ToggleButton homeButton;
@@ -31,6 +39,8 @@ public class MainController {
 
     @FXML
     private void initialize() {
+        brandLabel.setText(AppMetadata.name());
+        versionLabel.setText("v" + AppMetadata.version());
         // A ToggleGroup allows deselecting the active button; keep one selected.
         navGroup.selectedToggleProperty().addListener((obs, old, current) -> {
             if (current == null && old != null) {

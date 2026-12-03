@@ -37,7 +37,7 @@ public class MainApp extends Application {
         ThemeManager.apply(root, themes.currentTheme());
         themes.onThemeChanged(theme -> ThemeManager.apply(root, theme));
 
-        stage.setTitle("JavaFX Starter");
+        stage.setTitle(AppMetadata.name());
         stage.setMinWidth(720);
         stage.setMinHeight(480);
         stage.setScene(scene);

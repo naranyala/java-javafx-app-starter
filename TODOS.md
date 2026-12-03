@@ -14,6 +14,8 @@ Plan for a reusable JavaFX starter with straightforward abstractions around appl
 - [ ] Add a small `service` (or feature-local service) API for meaningful user operations, with inputs/results that are easy to call and test.
 - [ ] Put storage and external-system details behind a small `data` implementation/API only where the feature needs them. Keep file/database details out of controllers and models.
 - [ ] Verify container wiring and service registration in the app composition root; avoid turning the container into a service locator inside controllers.
+- [ ] Add CI checks for tests/builds and clean-checkout verification on supported operating systems.
+- [ ] Test FXML resource loading and controller-factory wiring, including missing-resource and unregistered-controller failures.
 - [ ] Keep controllers responsible for translating UI events to service calls and presenting results, not implementing workflows or persistence.
 - [ ] Decide conventions for validation and operation errors (for example, typed results or documented exceptions) and show actionable feedback in the UI.
 - [ ] Document the intended dependency direction and a short end-to-end example in `docs/architecture.md` after the first feature establishes the pattern.
@@ -40,7 +42,7 @@ Plan for a reusable JavaFX starter with straightforward abstractions around appl
 - [ ] Choose app versioning and release-note conventions.
 - [ ] Configure platform-specific icons, metadata, and installer formats as needed.
 - [ ] Document signing/notarization and update/distribution strategy if distributing builds.
-- [ ] Verify packaged builds from a clean checkout on every target platform.
+- [ ] Verify packaged builds from a clean checkout on every target platform, including app-image launch and JavaFX native libraries.
 
 ## Suggested implementation sequence
 
