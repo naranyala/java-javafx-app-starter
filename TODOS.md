@@ -17,7 +17,7 @@ Roadmap for turning this reusable JavaFX shell into a dependable desktop app sta
 - [x] Document dependency direction and an end-to-end feature example in `docs/architecture.md` after a real feature establishes the pattern.
 - [ ] Define how app configuration and secrets are supplied; never commit credentials or hard-code secrets.
 - [ ] Decide whether to integrate signals with JavaFX properties/controllers or keep them as an optional application-state primitive; avoid maintaining duplicate sources of truth.
-- [ ] Add automatic owner scopes/disposal and tests for nested effects and lifecycle teardown before broad UI adoption.
+- [x] Add automatic owner scopes/disposal and tests for nested effects before broad UI adoption (`Signals.Scope` owns effects and child scopes; lifecycle integration into actual screens remains future work).
 - [ ] Consider async resources, JavaFX-thread scheduling, custom equality, and cross-thread handoff only when concrete workflows need them.
 
 ## 3. UI workflows, lifecycle, and errors

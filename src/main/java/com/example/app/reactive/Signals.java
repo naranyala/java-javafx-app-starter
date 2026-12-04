@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.function.Supplier;
 
 /**
  * Small synchronous, thread-confined signal runtime. Values should be read and
@@ -38,6 +39,78 @@ public final class Signals {
     public interface Effect extends AutoCloseable {
         boolean isDisposed();
         @Override void close();
+    }
+
+    /** Owns effects together so a view or workflow can dispose them as one unit. */
+    public static final class Scope implements AutoCloseable {
+        private final Thread owner = Thread.currentThread();
+        private final Set<Effect> effects = new LinkedHashSet<>();
+        private boolean closed;
+
+        private Scope() { }
+
+        public Effect effect(EffectBody body) {
+            checkOpen();
+            Effect effect = Signals.effect(body);
+            effects.add(effect);
+            return effect;
+        }
+
+        public Scope child() {
+            checkOpen();
+            Scope child = new Scope();
+            effects.add(new Effect() {
+                @Override public boolean isDisposed() { return child.closed; }
+                @Override public void close() { child.close(); }
+            });
+            return child;
+        }
+
+        private void checkOpen() {
+            if (Thread.currentThread() != owner) {
+                throw new IllegalStateException("Signal scopes are thread-confined");
+            }
+            if (closed) throw new IllegalStateException("Signal scope is closed");
+        }
+
+        @Override public void close() {
+            checkThread();
+            if (closed) return;
+            closed = true;
+            RuntimeException failure = null;
+            for (Effect effect : effects) {
+                try {
+                    effect.close();
+                } catch (RuntimeException error) {
+                    if (failure == null) failure = error;
+                    else failure.addSuppressed(error);
+                }
+            }
+            effects.clear();
+            if (failure != null) throw failure;
+        }
+
+        private void checkThread() {
+            if (Thread.currentThread() != owner) {
+                throw new IllegalStateException("Signal scopes are thread-confined");
+            }
+        }
+    }
+
+    public static Scope scope() {
+        return new Scope();
+    }
+
+    /** Reads signals without subscribing the current computation to them. */
+    public static <T> T untracked(Supplier<? extends T> read) {
+        Objects.requireNonNull(read, "read");
+        Computation previous = ACTIVE.get();
+        ACTIVE.remove();
+        try {
+            return read.get();
+        } finally {
+            if (previous != null) ACTIVE.set(previous);
+        }
     }
 
     public static <T> WritableSignal<T> signal(T initialValue) {

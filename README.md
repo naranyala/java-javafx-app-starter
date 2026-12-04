@@ -68,7 +68,9 @@ src/main/java/com/example/app/
     AppContainer.java        # in-house lightweight DI container
     Resolver.java            # factory dependency resolution API
   reactive/
-    Signals.java             # optional thread-confined signal runtime
+    Signals.java             # thread-confined signals, computed values, effects, scopes
+    examples/
+      RegistrationFormModel.java # executable form/view-model example
   ui/
     MainController.java      # shell navigation
     SettingsController.java  # settings UI
@@ -144,40 +146,26 @@ Dependency injection is a wiring technique, not an architectural requirement. Th
 
 ### When not to use `AppContainer`
 
-Prefer direct construction when an object is simple, local, and has no shared lifetime or substitution need:
+Prefer direct construction when an object is simple, local, and has no shared lifetime or substitution need. For example, compose the theme service directly in a small test or prototype:
 
 ```java
-var formatter = new DateFormatter();
-var dialog = new ConfirmationDialog(owner);
+var themes = new ThemeService(new AppPreferences());
+themes.setTheme(Theme.DARK);
 ```
 
 Do not register every value object, DTO, enum, utility, or JavaFX control. Do not make a class call `container.get(...)` inside its business methods. Those choices turn dependency injection into a service locator, hide the real constructor contract, and make tests less obvious. Instead, pass required dependencies through constructors:
 
 ```java
-final class ExportService {
-    private final ReportStore reports;
-
-    ExportService(ReportStore reports) {
-        this.reports = reports;
-    }
-}
+var preferences = new AppPreferences();
+var themes = new ThemeService(preferences);
+themes.setTheme(Theme.DARK);
 ```
 
-That class remains independent of whether `ReportStore` came from `AppContainer`, a test, or a direct `new` expression.
+`ThemeService` remains independent of whether `AppPreferences` came from `AppContainer`, a test, or a direct `new` expression.
 
 ### When to use it more broadly
 
-Use registrations for app-lifetime services, infrastructure adapters, and FXML controllers when their dependency graph is shared or repeatedly wired. Keep creation in the composition root and make each edge explicit. (The report-export types below are illustrative; they are not included in this starter.)
-
-```java
-var container = AppContainer.builder()
-    .singleton(ReportStore.class, FileReportStore::new)
-    .singleton(ExportService.class,
-        resolver -> new ExportService(resolver.get(ReportStore.class)))
-    .factory(ExportController.class,
-        resolver -> new ExportController(resolver.get(ExportService.class)))
-    .build();
-```
+Use registrations for app-lifetime services, infrastructure adapters, and FXML controllers when their dependency graph is shared or repeatedly wired. Keep creation in the composition root and make each edge explicit; the actual starter composition root above is the reference example.
 
 Use `.singleton(...)` for objects intended to live for the app/container lifetime. Use `.factory(...)` for objects whose identity belongs to a particular request or view; notably, FXML controllers should usually be factories so separate view loads do not reuse controller fields or listeners. The container synchronizes resolution, so keep provider factories quick and side-effect-light.
 
@@ -197,11 +185,18 @@ Tests do not need to use the container just because production does. For a focus
 `Views` loads resources from `/com/example/app/` and uses the container as the JavaFX controller factory. Each controller is a `factory` binding, so every view load gets a fresh controller instance with the services it needs.
 
 ```java
-// Views.load(...) — resource lookup + controller factory
+// Views.load(...) — missing resources fail clearly, controllers resolve through DI
 URL resource = Views.class.getResource("/com/example/app/" + fxmlName);
+if (resource == null) {
+    throw new IllegalArgumentException("Missing FXML resource: /com/example/app/" + fxmlName);
+}
 FXMLLoader loader = new FXMLLoader(resource);
-loader.setControllerFactory(type -> resolver.get(type));
-Parent view = loader.load();
+loader.setControllerFactory(resolver::get);
+try {
+    return loader.load();
+} catch (IOException error) {
+    throw new UncheckedIOException("Unable to load " + fxmlName, error);
+}
 ```
 
 Shell navigation swaps the content area and keeps exactly one sidebar button selected:
@@ -251,8 +246,8 @@ The matching FXML declares the controller and field IDs:
     <Label text="Settings" styleClass="page-title"/>
 
     <HBox spacing="12" alignment="CENTER_LEFT">
-        <Label text="Theme" styleClass="field-label"/>
-        <ComboBox fx:id="themeBox" prefWidth="180"/>
+        <Label text="Theme" styleClass="field-label" labelFor="$themeBox"/>
+        <ComboBox fx:id="themeBox" prefWidth="180" accessibleText="Application color theme"/>
     </HBox>
 </VBox>
 ```
@@ -293,7 +288,8 @@ Themes are plain CSS classes and looked-up color variables in `styles.css`; swit
     -bg: #f8fafc;
     -surface: #ffffff;
     -fg: #0f172a;
-    -accent: #6366f1;
+    -accent: #4f46e5;
+    -selected-fg: #ffffff;
     -fx-background-color: -bg;
 }
 
@@ -302,6 +298,7 @@ Themes are plain CSS classes and looked-up color variables in `styles.css`; swit
     -surface: #1e293b;
     -fg: #e2e8f0;
     -accent: #818cf8;
+    -selected-fg: #0f172a;
 }
 ```
 
@@ -309,14 +306,17 @@ Because preferences and theme operations have no JavaFX dependencies, they are t
 
 ## Optional reactive core (`Signals`)
 
-`com.example.app.reactive.Signals` is a small synchronous, **thread-confined** reactive primitive. It is not wired into the UI by default—use it only if application state benefits, and keep one source of truth. In JavaFX, create and touch signals on the JavaFX Application Thread.
+`com.example.app.reactive.Signals` is a small synchronous, **thread-confined** reactive primitive. It is not wired into the UI by default—use it only if application state benefits, and keep one source of truth. In JavaFX, create and touch signals on the JavaFX Application Thread. The checked-in `RegistrationFormModel` is real executable example code, not pseudocode; its unit test exercises the public API.
 
 ```java
+import com.example.app.reactive.Signals;
+
 var firstName = Signals.signal("Ada");
 var lastName = Signals.signal("Lovelace");
 var fullName = Signals.computed(() -> firstName.get() + " " + lastName.get());
+var lifetime = Signals.scope();
 
-var effect = Signals.effect(() -> {
+lifetime.effect(() -> {
     System.out.println(fullName.get());
     return null; // optional cleanup for the next run/disposal
 });
@@ -326,7 +326,43 @@ Signals.batch(() -> {
     lastName.set("Hopper");
 }); // dependent effects run once after the outer batch
 
-effect.close(); // stop tracking; run final cleanup
+lifetime.close(); // stop tracking; run final cleanup
+```
+
+A checked-in form model demonstrates derived validation, UI updates, batching, and scoped disposal:
+
+```java
+import com.example.app.reactive.Signals;
+import com.example.app.reactive.examples.RegistrationFormModel;
+
+try (var form = new RegistrationFormModel()) {
+    form.onSubmitAvailabilityChanged(enabled ->
+        System.out.println("Submit enabled: " + enabled));
+
+    Signals.batch(() -> {
+        form.setEmail("ada@example.test");
+        form.setPassword("correct-horse");
+    });
+
+    System.out.println("Can submit: " + form.canSubmit());
+}
+```
+
+Use `untracked` for incidental reads that should not trigger an effect:
+
+```java
+var selected = Signals.signal("item-1");
+var debugMode = Signals.signal(false);
+var lifetime = Signals.scope();
+
+lifetime.effect(() -> {
+    System.out.println("Selected: " + selected.get()); // tracked
+    if (Signals.untracked(debugMode::get)) {
+        System.out.println("Debug details enabled"); // debugMode does not subscribe this effect
+    }
+    return null;
+});
+lifetime.close(); // dispose this example's effect
 ```
 
 Guarantees and limits:
@@ -336,9 +372,10 @@ Guarantees and limits:
 - Cleanup runs before the next execution and on close; closing is idempotent.
 - Direct/computed cycles fail clearly; effect feedback loops hit a per-flush run limit.
 - If one queued effect throws, the others still run, then the first failure is rethrown with later failures suppressed.
-- Not included: async resources, cross-thread scheduling, custom equality, owner scopes, JavaFX bindings, persistence.
+- `Signals.Scope` groups effects and child scopes for deterministic disposal; `Signals.untracked(...)` reads without subscribing the active computation.
+- Not included: async resources, cross-thread scheduling, custom equality, JavaFX bindings, persistence.
 
-See [`docs/reactivity.md`](docs/reactivity.md) for the full contract and `SignalsTest` for behavior examples.
+Run the executable workflow example through tests with `./gradlew test --tests '*SignalsWorkflowTest'`. See [`docs/reactivity.md`](docs/reactivity.md) for the full contract, and `SignalsAdvancedTest` / `SignalsStressTest` for lifecycle and scale examples.
 
 ## Logging
 
@@ -364,7 +401,7 @@ Tests use JUnit 5 and run on the JUnit Platform:
 ./gradlew test
 ```
 
-The suite covers the container contract, preferences and theme fallback, theme persistence/notification, signal behavior, and FXML resource errors. Isolate application logic from JavaFX where possible; tests that touch the JDK Preferences store use a temporary node that is removed afterward.
+The suite covers the container contract, preferences and theme fallback, theme persistence/notification, FXML loading/controller wiring, reactive workflow/lifecycle behavior, and high-fan-out signal scheduling. Isolate application logic from JavaFX where possible; tests that touch the JDK Preferences store use a temporary node that is removed afterward.
 
 ```java
 @Test
@@ -398,11 +435,12 @@ It runs `jpackage --type app-image --main-jar app.jar --main-class <appMainClass
 - [`docs/testing.md`](docs/testing.md) — coverage and testing conventions.
 - [`docs/reactivity.md`](docs/reactivity.md) — `Signals` API, guarantees, and limits.
 - [`docs/packaging.md`](docs/packaging.md) — app images and release considerations.
+- [`docs/releases.md`](docs/releases.md) — versioning and release-note conventions.
 - [`TODOS.md`](TODOS.md) — roadmap for adopting the starter for a real product.
 
 ## CI
 
-`.github/workflows/ci.yml` runs `./gradlew test build --no-daemon` on Ubuntu, macOS, and Windows with Temurin JDK 21. JavaFX native artifacts are platform-specific, so build and test on every OS you intend to support.
+`.github/workflows/ci.yml` runs tests and builds on Ubuntu, macOS, and Windows with Temurin JDK 21; it also builds the Linux app image on Ubuntu. JavaFX native artifacts are platform-specific, so build and test on every OS you intend to support.
 
 ## Troubleshooting
 
