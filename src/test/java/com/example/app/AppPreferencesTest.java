@@ -41,6 +41,14 @@ class AppPreferencesTest {
     }
 
     @Test
+    void persistsThemeAcrossPreferenceInstances() throws BackingStoreException {
+        preferences.setTheme(Theme.DARK);
+        node.flush();
+
+        assertEquals(Theme.DARK, new AppPreferences(node).theme());
+    }
+
+    @Test
     void unknownThemeFallsBackToLight() {
         node.put("ui.theme", "unknown");
 

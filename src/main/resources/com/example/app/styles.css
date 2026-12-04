@@ -5,8 +5,9 @@
     -fg: #0f172a;
     -muted: #64748b;
     -border: #e2e8f0;
-    -accent: #6366f1;
-    -accent-hover: #818cf8;
+    -accent: #4f46e5;
+    -accent-hover: #4338ca;
+    -selected-fg: #ffffff;
     -fx-background-color: -bg;
 }
 
@@ -18,6 +19,7 @@
     -border: #334155;
     -accent: #818cf8;
     -accent-hover: #a5b4fc;
+    -selected-fg: #0f172a;
 }
 
 .sidebar {
@@ -50,7 +52,13 @@
 
 .nav-button:selected {
     -fx-background-color: -accent;
-    -fx-text-fill: white;
+    -fx-text-fill: -selected-fg;
+}
+
+.nav-button:focused,
+.primary-button:focused {
+    -fx-border-color: -fg;
+    -fx-border-width: 2;
 }
 
 .version {

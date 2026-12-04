@@ -57,7 +57,7 @@ public class MainApp extends Application {
         logger.info("Application shutdown");
     }
 
-    private static AppContainer createContainer() {
+    static AppContainer createContainer() {
         return AppContainer.builder()
                 .singleton(AppPreferences.class, () -> new AppPreferences())
                 .singleton(ThemeService.class,

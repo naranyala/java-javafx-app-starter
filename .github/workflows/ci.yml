@@ -36,3 +36,7 @@ jobs:
       - name: Test and build (Windows)
         if: runner.os == 'Windows'
         run: .\gradlew.bat test build --no-daemon
+
+      - name: Build Linux app image
+        if: runner.os == 'Linux'
+        run: ./gradlew packageApp --no-daemon

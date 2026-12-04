@@ -18,8 +18,8 @@
            maxWidth="560"/>
 
     <HBox spacing="12" alignment="CENTER_LEFT">
-        <Label text="Theme" styleClass="field-label"/>
-        <ComboBox fx:id="themeBox" prefWidth="180"/>
+        <Label text="Theme" styleClass="field-label" labelFor="$themeBox"/>
+        <ComboBox fx:id="themeBox" prefWidth="180" accessibleText="Application color theme"/>
     </HBox>
 
     <Label text="Switch to Dark, then restart the app — the choice persists."
